@@ -91,7 +91,7 @@ class MainActivity : Activity() {
             add("ConfigFS Gadget", "ls -la /config/usb_gadget/g1; ls -la /config/usb_gadget/g1/configs/b.1; ls -la /config/usb_gadget/g1/functions")
             add("UDC", "cat /sys/class/udc/16701000.usb0/state 2>/dev/null; ls -la /sys/class/udc")
             add("串口设备节点", "ls -l /dev/ttyGS* /dev/ttyACM* 2>/dev/null")
-            add("Rawbulk 节点", "for n in data atc ets gps pcv; do echo --- $n; ls -la /sys/class/usb_rawbulk/$n 2>/dev/null; cat /sys/class/usb_rawbulk/$n/enable 2>/dev/null; done")
+            add("Rawbulk 节点", "for n in data atc ets gps pcv; do echo --- ${'$'}n; ls -la /sys/class/usb_rawbulk/${'$'}n 2>/dev/null; cat /sys/class/usb_rawbulk/${'$'}n/enable 2>/dev/null; done")
             add("PPP 内核配置", "if [ -r /proc/config.gz ]; then gzip -dc /proc/config.gz 2>/dev/null | grep -E 'CONFIG_PPP(=|_)'; else echo /proc/config.gz unavailable; fi")
             add("PPP 模块", "grep -i ppp /proc/modules; find /system_dlkm/lib/modules /vendor/lib/modules /vendor_dlkm/lib/modules -maxdepth 2 -type f -iname '*ppp*' 2>/dev/null")
             add("内核与 Android", "uname -a; getprop ro.build.fingerprint")
@@ -125,7 +125,7 @@ class MainActivity : Activity() {
             add("ConfigFS Gadget", "ls -la /config/usb_gadget/g1; ls -la /config/usb_gadget/g1/configs/b.1; ls -la /config/usb_gadget/g1/functions")
             add("UDC", "cat /sys/class/udc/16701000.usb0/state 2>/dev/null; ls -la /sys/class/udc")
             add("串口设备节点", "ls -l /dev/ttyGS* /dev/ttyACM* 2>/dev/null")
-            add("Rawbulk 节点", "for n in data atc ets gps pcv; do echo --- ${'; ls -la /sys/class/usb_rawbulk/$n 2>/dev/null; cat /sys/class/usb_rawbulk/$n/enable 2>/dev/null; done")
+            add("Rawbulk 节点", "for n in data atc ets gps pcv; do echo --- ${'; ls -la /sys/class/usb_rawbulk/${'$'}n 2>/dev/null; cat /sys/class/usb_rawbulk/${'$'}n/enable 2>/dev/null; done")
             add("PPP 内核配置", "if [ -r /proc/config.gz ]; then gzip -dc /proc/config.gz 2>/dev/null | grep -E 'CONFIG_PPP(=|_)'; else echo /proc/config.gz unavailable; fi")
             add("PPP 模块", "grep -i ppp /proc/modules; find /system_dlkm/lib/modules /vendor/lib/modules /vendor_dlkm/lib/modules -maxdepth 2 -type f -iname '*ppp*' 2>/dev/null")
             add("内核与 Android", "uname -a; getprop ro.build.fingerprint")
@@ -151,7 +151,7 @@ class MainActivity : Activity() {
         startActivity(Intent.createChooser(intent, "分享诊断报告"))
     }
 }
-}n; ls -la /sys/class/usb_rawbulk/${' 2>/dev/null; cat /sys/class/usb_rawbulk/$n/enable 2>/dev/null; done")
+}n; ls -la /sys/class/usb_rawbulk/${' 2>/dev/null; cat /sys/class/usb_rawbulk/${'$'}n/enable 2>/dev/null; done")
             add("PPP 内核配置", "if [ -r /proc/config.gz ]; then gzip -dc /proc/config.gz 2>/dev/null | grep -E 'CONFIG_PPP(=|_)'; else echo /proc/config.gz unavailable; fi")
             add("PPP 模块", "grep -i ppp /proc/modules; find /system_dlkm/lib/modules /vendor/lib/modules /vendor_dlkm/lib/modules -maxdepth 2 -type f -iname '*ppp*' 2>/dev/null")
             add("内核与 Android", "uname -a; getprop ro.build.fingerprint")
