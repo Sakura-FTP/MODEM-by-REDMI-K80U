@@ -83,7 +83,7 @@ class MainActivity : Activity() {
         Thread {
             val sections = mutableListOf<String>()
             fun add(name: String, command: String) {
-                sections += "===== $name =====\n" + runRoot(command)
+                sections += "===== ${'ame =====\n" + runRoot(command)
             }
             add("Root 身份", "id")
             add("设备信息", "getprop ro.product.model; getprop ro.product.device; getprop ro.board.platform; getprop ro.soc.model; getprop ro.build.version.release")
@@ -92,6 +92,118 @@ class MainActivity : Activity() {
             add("UDC", "cat /sys/class/udc/16701000.usb0/state 2>/dev/null; ls -la /sys/class/udc")
             add("串口设备节点", "ls -l /dev/ttyGS* /dev/ttyACM* 2>/dev/null")
             add("Rawbulk 节点", "for n in data atc ets gps pcv; do echo --- $n; ls -la /sys/class/usb_rawbulk/$n 2>/dev/null; cat /sys/class/usb_rawbulk/$n/enable 2>/dev/null; done")
+            add("PPP 内核配置", "if [ -r /proc/config.gz ]; then gzip -dc /proc/config.gz 2>/dev/null | grep -E 'CONFIG_PPP(=|_)'; else echo /proc/config.gz unavailable; fi")
+            add("PPP 模块", "grep -i ppp /proc/modules; find /system_dlkm/lib/modules /vendor/lib/modules /vendor_dlkm/lib/modules -maxdepth 2 -type f -iname '*ppp*' 2>/dev/null")
+            add("内核与 Android", "uname -a; getprop ro.build.fingerprint")
+            val body = sections.joinToString("\n\n")
+            val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+            val report = "USB Modem Manager diagnostic\nTime: $stamp\nModel: ${Build.MODEL}\nDevice: ${Build.DEVICE}\n\n$body"
+            runOnUiThread {
+                latestReport = report
+                reportView.text = report
+                statusView.text = "诊断完成 · 只读 · Root 输出如有权限拒绝会显示在报告中"
+            }
+        }.start()
+    }
+
+    private fun shareReport() {
+        val file = File(cacheDir, "usb-modem-diagnostic.txt")
+        file.writeText(latestReport)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "USB Modem Manager diagnostic")
+            putExtra(Intent.EXTRA_TEXT, latestReport)
+        }
+        startActivity(Intent.createChooser(intent, "分享诊断报告"))
+    }
+}
+}name =====\n" + runRoot(command)
+            }
+            add("Root 身份", "id")
+            add("设备信息", "getprop ro.product.model; getprop ro.product.device; getprop ro.board.platform; getprop ro.soc.model; getprop ro.build.version.release")
+            add("USB 属性", "getprop sys.usb.config; getprop sys.usb.state; getprop vendor.usb.acm_enable; getprop vendor.usb.acm_cnt; getprop vendor.usb.acm_port0; getprop vendor.usb.acm_port1; getprop vendor.usb.pid")
+            add("ConfigFS Gadget", "ls -la /config/usb_gadget/g1; ls -la /config/usb_gadget/g1/configs/b.1; ls -la /config/usb_gadget/g1/functions")
+            add("UDC", "cat /sys/class/udc/16701000.usb0/state 2>/dev/null; ls -la /sys/class/udc")
+            add("串口设备节点", "ls -l /dev/ttyGS* /dev/ttyACM* 2>/dev/null")
+            add("Rawbulk 节点", "for n in data atc ets gps pcv; do echo --- ${'; ls -la /sys/class/usb_rawbulk/$n 2>/dev/null; cat /sys/class/usb_rawbulk/$n/enable 2>/dev/null; done")
+            add("PPP 内核配置", "if [ -r /proc/config.gz ]; then gzip -dc /proc/config.gz 2>/dev/null | grep -E 'CONFIG_PPP(=|_)'; else echo /proc/config.gz unavailable; fi")
+            add("PPP 模块", "grep -i ppp /proc/modules; find /system_dlkm/lib/modules /vendor/lib/modules /vendor_dlkm/lib/modules -maxdepth 2 -type f -iname '*ppp*' 2>/dev/null")
+            add("内核与 Android", "uname -a; getprop ro.build.fingerprint")
+            val body = sections.joinToString("\n\n")
+            val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+            val report = "USB Modem Manager diagnostic\nTime: $stamp\nModel: ${Build.MODEL}\nDevice: ${Build.DEVICE}\n\n$body"
+            runOnUiThread {
+                latestReport = report
+                reportView.text = report
+                statusView.text = "诊断完成 · 只读 · Root 输出如有权限拒绝会显示在报告中"
+            }
+        }.start()
+    }
+
+    private fun shareReport() {
+        val file = File(cacheDir, "usb-modem-diagnostic.txt")
+        file.writeText(latestReport)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "USB Modem Manager diagnostic")
+            putExtra(Intent.EXTRA_TEXT, latestReport)
+        }
+        startActivity(Intent.createChooser(intent, "分享诊断报告"))
+    }
+}
+}n; ls -la /sys/class/usb_rawbulk/${' 2>/dev/null; cat /sys/class/usb_rawbulk/$n/enable 2>/dev/null; done")
+            add("PPP 内核配置", "if [ -r /proc/config.gz ]; then gzip -dc /proc/config.gz 2>/dev/null | grep -E 'CONFIG_PPP(=|_)'; else echo /proc/config.gz unavailable; fi")
+            add("PPP 模块", "grep -i ppp /proc/modules; find /system_dlkm/lib/modules /vendor/lib/modules /vendor_dlkm/lib/modules -maxdepth 2 -type f -iname '*ppp*' 2>/dev/null")
+            add("内核与 Android", "uname -a; getprop ro.build.fingerprint")
+            val body = sections.joinToString("\n\n")
+            val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+            val report = "USB Modem Manager diagnostic\nTime: $stamp\nModel: ${Build.MODEL}\nDevice: ${Build.DEVICE}\n\n$body"
+            runOnUiThread {
+                latestReport = report
+                reportView.text = report
+                statusView.text = "诊断完成 · 只读 · Root 输出如有权限拒绝会显示在报告中"
+            }
+        }.start()
+    }
+
+    private fun shareReport() {
+        val file = File(cacheDir, "usb-modem-diagnostic.txt")
+        file.writeText(latestReport)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "USB Modem Manager diagnostic")
+            putExtra(Intent.EXTRA_TEXT, latestReport)
+        }
+        startActivity(Intent.createChooser(intent, "分享诊断报告"))
+    }
+}
+}n 2>/dev/null; cat /sys/class/usb_rawbulk/${'/enable 2>/dev/null; done")
+            add("PPP 内核配置", "if [ -r /proc/config.gz ]; then gzip -dc /proc/config.gz 2>/dev/null | grep -E 'CONFIG_PPP(=|_)'; else echo /proc/config.gz unavailable; fi")
+            add("PPP 模块", "grep -i ppp /proc/modules; find /system_dlkm/lib/modules /vendor/lib/modules /vendor_dlkm/lib/modules -maxdepth 2 -type f -iname '*ppp*' 2>/dev/null")
+            add("内核与 Android", "uname -a; getprop ro.build.fingerprint")
+            val body = sections.joinToString("\n\n")
+            val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+            val report = "USB Modem Manager diagnostic\nTime: $stamp\nModel: ${Build.MODEL}\nDevice: ${Build.DEVICE}\n\n$body"
+            runOnUiThread {
+                latestReport = report
+                reportView.text = report
+                statusView.text = "诊断完成 · 只读 · Root 输出如有权限拒绝会显示在报告中"
+            }
+        }.start()
+    }
+
+    private fun shareReport() {
+        val file = File(cacheDir, "usb-modem-diagnostic.txt")
+        file.writeText(latestReport)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "USB Modem Manager diagnostic")
+            putExtra(Intent.EXTRA_TEXT, latestReport)
+        }
+        startActivity(Intent.createChooser(intent, "分享诊断报告"))
+    }
+}
+}n/enable 2>/dev/null; done")
             add("PPP 内核配置", "if [ -r /proc/config.gz ]; then gzip -dc /proc/config.gz 2>/dev/null | grep -E 'CONFIG_PPP(=|_)'; else echo /proc/config.gz unavailable; fi")
             add("PPP 模块", "grep -i ppp /proc/modules; find /system_dlkm/lib/modules /vendor/lib/modules /vendor_dlkm/lib/modules -maxdepth 2 -type f -iname '*ppp*' 2>/dev/null")
             add("内核与 Android", "uname -a; getprop ro.build.fingerprint")
