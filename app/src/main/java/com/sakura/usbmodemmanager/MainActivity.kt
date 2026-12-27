@@ -29,7 +29,7 @@ class MainActivity : Activity() {
         "ConfigFS Gadget" to "cd /config/usb_gadget/g1 && { echo \"UDC=\$(cat UDC)\"; echo \"VID=\$(cat idVendor) PID=\$(cat idProduct)\"; ls -l configs/b.1; ls functions; }",
         "UDC 状态" to "for u in /sys/class/udc/*; do echo \"\$u: \$(cat \$u/state)\"; done",
         "串口节点" to "ls -l /dev/ttyGS* 2>&1",
-        "占用串口的进程" to "for f in /proc/[0-9]*/fd/*; do t=\$(readlink \$f 2>/dev/null); case \$t in /dev/ttyGS*) p=\${f#/proc/}; p=\${p%%/*}; echo \"\$t pid=\$p \$(cat /proc/\$p/cmdline | tr '\\0' ' ')\";; esac; done",
+        "占用串口的进程" to "ls -l /proc/[0-9]*/fd/* 2>/dev/null | grep '/dev/ttyGS' | while read -r line; do t=\${line##* }; p=\${line#*/proc/}; p=\${p%%/*}; echo \"\$t pid=\$p \$(tr '\\0' ' ' < /proc/\$p/cmdline)\"; done",
         "Rawbulk" to "for n in data atc ets gps pcv; do d=/sys/class/usb_rawbulk/\$n; echo \"--- \$n\"; ls \$d 2>&1; for a in enable statistics; do [ -f \$d/\$a ] && { echo \"[\$a]\"; cat \$d/\$a; }; done; done",
         "PPP / TUN 内核配置" to "gzip -dc /proc/config.gz | grep -E 'CONFIG_PPP|CONFIG_TUN'",
         "TUN 节点" to "ls -l /dev/tun /dev/net/tun 2>&1",
@@ -111,7 +111,10 @@ class MainActivity : Activity() {
                 val soc = runRoot("getprop ro.soc.model; getprop ro.board.platform").second
                 val isMt6991 = soc.lowercase(Locale.US).contains("mt6991")
                 summary = "Root 正常 · " + if (isMt6991) "已识别 MT6991" else "未识别到 MT6991"
+                var step = 0
                 body = checks.joinToString("\n\n") { (name, command) ->
+                    val progress = "正在读取 ${++step}/${checks.size}：$name"
+                    runOnUiThread { statusView.text = progress }
                     val (code, output) = runRoot(command)
                     val note = if (code == 0) "" else "（退出码 $code）"
                     "===== $name$note =====\n" + output.ifEmpty { "(空)" }
