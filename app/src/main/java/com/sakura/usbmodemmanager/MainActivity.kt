@@ -15,7 +15,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// 只读诊断版：这里的命令只读取状态，不写属性、ConfigFS、sysfs，不加载模块。
+// 诊断命令全部只读。唯一会改 USB 状态的是“ACM 测试”：走原厂 init 的 acm_gs0 开关，超时自动恢复。
 class MainActivity : Activity() {
     private lateinit var reportView: TextView
     private lateinit var statusView: TextView
@@ -82,6 +82,16 @@ class MainActivity : Activity() {
         root.addView(refreshButton)
         root.addView(save)
         root.addView(share)
+        listOf(
+            "开始 ACM 测试（3 分钟后自动恢复）" to "start",
+            "立即恢复原 USB 模式" to "restore",
+            "查看 ACM 测试记录" to "log"
+        ).forEach { (label, action) ->
+            root.addView(Button(this).apply {
+                text = label
+                setOnClickListener { acmTest(action) }
+            })
+        }
         val scroll = ScrollView(this).apply { addView(reportView) }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
@@ -129,8 +139,27 @@ class MainActivity : Activity() {
             runOnUiThread {
                 latestReport = report
                 reportView.text = report
-                statusView.text = "$summary · 只读模式"
+                statusView.text = "$summary · 诊断完成"
                 refreshButton.isEnabled = true
+            }
+        }.start()
+    }
+
+    private fun acmTest(action: String) {
+        statusView.text = "正在执行…"
+        Thread {
+            val command = if (action == "log") {
+                "cat /data/local/tmp/umm_acm.log"
+            } else {
+                "cat > /data/local/tmp/umm_acm.sh <<'UMM_END'\n" + ACM_SCRIPT +
+                    "\nUMM_END\nsh /data/local/tmp/umm_acm.sh " + action
+            }
+            val output = runRoot(command).second
+            val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+            runOnUiThread {
+                latestReport = "USB Modem Manager ACM test\nTime: $stamp\n\n$output"
+                reportView.text = latestReport
+                statusView.text = if (action == "start") "约 10 秒后点“查看 ACM 测试记录”" else "完成"
             }
         }.start()
     }
@@ -169,5 +198,57 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_SAVE = 1
+        private val ACM_SCRIPT = """
+D=/data/local/tmp
+G=/config/usb_gadget/g1
+snap() {
+  echo "--- ${'$'}1 ${'$'}(date '+%H:%M:%S')"
+  for p in sys.usb.config sys.usb.state vendor.usb.acm_enable vendor.usb.acm_cnt vendor.usb.acm_port0; do echo "${'$'}p=${'$'}(getprop ${'$'}p)"; done
+  echo "UDC=${'$'}(cat ${'$'}G/UDC) PID=${'$'}(cat ${'$'}G/idProduct) cfg=${'$'}(cat ${'$'}G/configs/b.1/strings/0x409/configuration)"
+  ls -l ${'$'}G/configs/b.1 | grep -e '->' | sed 's/.* \(f[0-9]\) -> .*\//\1 -> /'
+  for u in /sys/class/udc/*; do echo "udc_state=${'$'}(cat ${'$'}u/state)"; done
+}
+restore() {
+  [ -f ${'$'}D/umm_acm.orig ] || { echo "没有需要恢复的测试"; return; }
+  O=${'$'}(cat ${'$'}D/umm_acm.orig)
+  setprop vendor.usb.acm_cnt 0
+  setprop vendor.usb.acm_enable 0
+  setprop vendor.usb.acm_port0 ""
+  setprop vendor.usb.acm_idx ""
+  setprop sys.usb.config none
+  sleep 2
+  setprop sys.usb.config "${'$'}O"
+  sleep 5
+  snap "恢复后"
+  if [ "${'$'}(getprop sys.usb.state)" = "${'$'}O" ]; then echo "结果：已恢复为 ${'$'}O"; rm -f ${'$'}D/umm_acm.orig ${'$'}D/umm_acm.pid
+  else echo "结果：未确认恢复，请再点一次立即恢复，仍不行就重启手机"; fi
+}
+case "${'$'}1" in
+start)
+  C=${'$'}(getprop sys.usb.config)
+  if [ "${'$'}(getprop vendor.usb.acm_enable)" = "1" ]; then echo "ACM 已经开启，请先点立即恢复或重启手机"; exit 1; fi
+  case "${'$'}C" in
+    mtp|mtp,adb|adb) ;;
+    *) echo "当前 USB 模式是 '${'$'}C'，请先切到文件传输模式再测试"; exit 1 ;;
+  esac
+  echo "${'$'}C" > ${'$'}D/umm_acm.orig
+  setsid sh ${'$'}D/umm_acm.sh run </dev/null >${'$'}D/umm_acm.log 2>&1 &
+  echo "测试已启动" ;;
+run)
+  echo ${'$'}${'$'} > ${'$'}D/umm_acm.pid
+  snap "切换前"
+  setprop sys.usb.config acm_gs0
+  sleep 6
+  snap "切换后"
+  if ls -l ${'$'}G/configs/b.1 | grep -q 'acm.gs0'; then echo "结果：acm.gs0 已挂载"; else echo "结果：acm.gs0 没有挂载"; fi
+  sleep 180
+  restore ;;
+restore)
+  P=${'$'}(cat ${'$'}D/umm_acm.pid 2>/dev/null)
+  if [ -n "${'$'}P" ] && grep -q umm_acm /proc/${'$'}P/cmdline 2>/dev/null; then kill ${'$'}P; fi
+  restore >>${'$'}D/umm_acm.log 2>&1
+  cat ${'$'}D/umm_acm.log ;;
+esac
+"""
     }
 }
